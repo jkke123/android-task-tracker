@@ -1,5 +1,22 @@
 # android-task-tracker
+App scope:
+provide an android application interface for users to create, edit, and mark tasks as important to make remembering and planning for the future easy and convenient
 
+4 screens:
+-hompage with task list
+-task creation and editing
+-task details
+-important tasks
+
+Task attributes:
+-Title
+-Description
+-isReoccuring
+-isImportant
+-dueDate
+
+Navigation Bar:
+can be used to jump to the homepage, task creation screen, or 
 
 What each part does:
 
