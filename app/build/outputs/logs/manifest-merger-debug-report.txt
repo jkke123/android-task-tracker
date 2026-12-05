@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-28:12
-INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-28:12
-INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-28:12
-INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-28:12
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-31:12
+INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-31:12
+INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-31:12
+INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:1-31:12
 MERGED from [androidx.navigation:navigation-runtime-android:2.9.6] C:\Users\picka\.gradle\caches\9.6.0\transforms\df87a9c42585de0e14cea8e83f4421e2\transformed\navigation-runtime-release\AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.navigation:navigation-common-android:2.9.6] C:\Users\picka\.gradle\caches\9.6.0\transforms\e98d871cef90e15450e86fdb6aaa88c0\transformed\navigation-common-release\AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.navigation:navigation-compose-android:2.9.6] C:\Users\picka\.gradle\caches\9.6.0\transforms\8d8ef268298dffb9a2dc4c78e1bd2243\transformed\navigation-compose-release\AndroidManifest.xml:2:1-7:12
@@ -82,9 +82,17 @@ MERGED from [androidx.print:print:1.0.0] C:\Users\picka\.gradle\caches\9.6.0\tra
 		INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml
 	xmlns:android
 		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:2:11-69
+uses-permission#android.permission.POST_NOTIFICATIONS
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:5:5-77
+	android:name
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:5:22-74
+uses-permission#android.permission.SCHEDULE_EXACT_ALARM
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:6:5-79
+	android:name
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:6:22-76
 application
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:5:5-26:19
-INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:5:5-26:19
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:8:5-29:19
+INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:8:5-29:19
 MERGED from [androidx.compose.ui:ui-test-manifest:1.11.0] C:\Users\picka\.gradle\caches\9.6.0\transforms\1186b6e10c748cb2151afb59dfb520bd\transformed\ui-test-manifest-1.11.0\AndroidManifest.xml:22:5-27:19
 MERGED from [androidx.compose.ui:ui-test-manifest:1.11.0] C:\Users\picka\.gradle\caches\9.6.0\transforms\1186b6e10c748cb2151afb59dfb520bd\transformed\ui-test-manifest-1.11.0\AndroidManifest.xml:22:5-27:19
 MERGED from [androidx.compose.ui:ui-tooling-android:1.11.0] C:\Users\picka\.gradle\caches\9.6.0\transforms\9fb7253be3eaaa1b280ac7c47fdb90b6\transformed\ui-tooling\AndroidManifest.xml:22:5-26:19
@@ -108,43 +116,43 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] C:\Users\pi
 	android:appComponentFactory
 		ADDED from [androidx.core:core:1.19.1] C:\Users\picka\.gradle\caches\9.6.0\transforms\d99c9f7ac85fb0d274c31ece34ac6685\transformed\core-1.19.1\AndroidManifest.xml:28:18-86
 	android:supportsRtl
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:12:9-35
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:15:9-35
 	android:label
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:10:9-41
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:13:9-41
 	android:fullBackupContent
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:8:9-54
-	android:roundIcon
 		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:11:9-54
+	android:roundIcon
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:14:9-54
 	android:icon
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:9:9-43
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:12:9-43
 	android:allowBackup
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:6:9-35
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:9:9-35
 	android:theme
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:13:9-56
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:16:9-56
 	android:dataExtractionRules
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:7:9-65
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:10:9-65
 activity#com.example.android_task_tracker.MainActivity
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:14:9-25:20
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:17:9-28:20
 	android:label
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:17:13-45
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:20:13-45
 	android:windowSoftInputMode
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:19:13-55
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:22:13-55
 	android:exported
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:16:13-36
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:19:13-36
 	android:theme
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:18:13-60
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:21:13-60
 	android:name
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:15:13-41
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:18:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:20:13-24:29
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:23:13-27:29
 action#android.intent.action.MAIN
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:21:17-69
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:24:17-69
 	android:name
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:21:25-66
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:24:25-66
 category#android.intent.category.LAUNCHER
-ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:23:17-77
+ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:26:17-77
 	android:name
-		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:23:27-74
+		ADDED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml:26:27-74
 uses-sdk
 INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from C:\Users\picka\Desktop\android-task-tracker\app\src\main\AndroidManifest.xml
