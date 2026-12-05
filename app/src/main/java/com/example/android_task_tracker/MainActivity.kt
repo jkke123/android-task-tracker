@@ -75,6 +75,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import java.util.Locale
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +91,216 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 MainApp()
             }
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------
+ * Sign-up/Sign-in Firebase Auth
+ * ---------------------------------------------------------------------- */
+
+@Composable
+fun AuthScreen(
+    onAuthenticated: () -> Unit
+) {
+    val auth = remember {
+        FirebaseAuth.getInstance()
+    }
+
+    var isSignUp by remember {
+        mutableStateOf(false)
+    }
+
+    var email by remember {
+        mutableStateOf("")
+    }
+
+    var password by remember {
+        mutableStateOf("")
+    }
+
+    var confirmPassword by remember {
+        mutableStateOf("")
+    }
+
+    var errorMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = if (isSignUp) "Create Account" else "Sign In",
+            style = MaterialTheme.typography.headlineMedium
+        )
+
+        Text(
+            text = if (isSignUp) {
+                "Create an account to continue"
+            } else {
+                "Sign in to continue"
+            },
+            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
+        )
+
+        OutlinedTextField(
+            value = email,
+            onValueChange = {
+                email = it
+                errorMessage = null
+            },
+            label = {
+                Text("Email")
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                errorMessage = null
+            },
+            label = {
+                Text("Password")
+            },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        )
+
+        if (isSignUp) {
+            OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = {
+                    confirmPassword = it
+                    errorMessage = null
+                },
+                label = {
+                    Text("Confirm Password")
+                },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+            )
+        }
+
+        errorMessage?.let { message ->
+            Text(
+                text = message,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+
+        Button(
+            onClick = {
+                val cleanEmail = email.trim()
+
+                when {
+                    cleanEmail.isEmpty() -> {
+                        errorMessage = "Please enter your email."
+                    }
+
+                    !cleanEmail.contains("@") -> {
+                        errorMessage = "Please enter a valid email."
+                    }
+
+                    password.length < 6 -> {
+                        errorMessage = "Password must be at least 6 characters."
+                    }
+
+                    isSignUp && password != confirmPassword -> {
+                        errorMessage = "Passwords do not match."
+                    }
+
+                    else -> {
+                        isLoading = true
+                        errorMessage = null
+
+                        val authenticationTask =
+                            if (isSignUp) {
+                                auth.createUserWithEmailAndPassword(
+                                    cleanEmail,
+                                    password
+                                )
+                            } else {
+                                auth.signInWithEmailAndPassword(
+                                    cleanEmail,
+                                    password
+                                )
+                            }
+
+                        authenticationTask.addOnCompleteListener { task ->
+                            isLoading = false
+
+                            if (task.isSuccessful) {
+                                onAuthenticated()
+                            } else {
+                                errorMessage =
+                                    task.exception?.localizedMessage
+                                        ?: "Authentication failed."
+                            }
+                        }
+                    }
+                }
+            },
+            enabled = !isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(2.dp),
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Text(
+                    text = if (isSignUp) "Sign Up" else "Sign In"
+                )
+            }
+        }
+
+        TextButton(
+            onClick = {
+                isSignUp = !isSignUp
+                errorMessage = null
+                password = ""
+                confirmPassword = ""
+            }
+        ) {
+            Text(
+                text = if (isSignUp) {
+                    "Already have an account? Sign in"
+                } else {
+                    "Need an account? Sign up"
+                }
+            )
         }
     }
 }
@@ -181,6 +397,33 @@ private val bottomNavItems = listOf(
 
 @Composable
 fun MainApp() {
+    val auth = remember {
+        FirebaseAuth.getInstance()
+    }
+
+    var isSignedIn by remember {
+        mutableStateOf(auth.currentUser != null)
+    }
+
+    if (!isSignedIn) {
+        AuthScreen(
+            onAuthenticated = {
+                isSignedIn = true
+            }
+        )
+    } else {
+        TaskApp(
+            onSignedOut = {
+                auth.signOut()
+                isSignedIn = false
+            }
+        )
+    }
+}
+@Composable
+fun TaskApp(
+    onSignedOut: () -> Unit
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
 
@@ -224,6 +467,7 @@ fun MainApp() {
             composable(Screen.Home.route) {
                 HomeScreen(
                     tasks = tasks,
+                    onSignedOut = onSignedOut,
                     onToggleComplete = { task ->
                         val index = tasks.indexOf(task)
                         if (index != -1) {
@@ -333,6 +577,7 @@ private fun AppBottomBar(navController: NavHostController) {
 @Composable
 fun HomeScreen(
     tasks: List<Task>,
+    onSignedOut: () -> Unit = {},
     onToggleComplete: (Task) -> Unit,
     onToggleFavorite: (Task) -> Unit,
     onDeleteTask: (Task) -> Unit,
@@ -368,6 +613,11 @@ fun HomeScreen(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
         )
+        TextButton(
+            onClick = onSignedOut
+        ) {
+            Text("Sign out")
+        }
 
         // Search Bar
         OutlinedTextField(
