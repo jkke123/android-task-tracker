@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,14 +28,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
@@ -127,23 +134,25 @@ fun showReminderNotification(context: Context, title: String, content: String) {
 }
 
 /* -------------------------------------------------------------------------
- * Data
+ * Data Model
  * ---------------------------------------------------------------------- */
 
 data class Task(
     val id: Int,
     val title: String,
     val date: String,
-    val time: String
+    val time: String,
+    val isCompleted: Boolean = false,
+    val isFavorite: Boolean = false
 )
 
-private val dummyTasks = listOf(
-    Task(1, "Submit project proposal", "Oct 24, 2026", "05:00 PM"),
-    Task(2, "Renew car registration", "Oct 28, 2026", "10:30 AM"),
-    Task(3, "Buy groceries", "Oct 22, 2026", "04:00 PM"),
-    Task(4, "Schedule dentist appointment", "Nov 02, 2026", "09:00 AM"),
-    Task(5, "Pay electricity bill", "Nov 05, 2026", "06:00 PM"),
-    Task(6, "Finish reading chapter 7", "Nov 10, 2026", "08:00 PM")
+private val initialTasks = listOf(
+    Task(1, "Submit project proposal", "Oct 24, 2026", "05:00 PM", false, true),
+    Task(2, "Renew car registration", "Oct 28, 2026", "10:30 AM", false, false),
+    Task(3, "Buy groceries", "Oct 22, 2026", "04:00 PM", true, true),
+    Task(4, "Schedule dentist appointment", "Nov 02, 2026", "09:00 AM", false, false),
+    Task(5, "Pay electricity bill", "Nov 05, 2026", "06:00 PM", false, true),
+    Task(6, "Finish reading chapter 7", "Nov 10, 2026", "08:00 PM", false, false)
 )
 
 /* -------------------------------------------------------------------------
@@ -152,7 +161,9 @@ private val dummyTasks = listOf(
 
 sealed class Screen(val route: String) {
     object Home : Screen("home")
-    object AddReminder : Screen("add_reminder")
+    object AddReminder : Screen("add_reminder?taskId={taskId}") {
+        fun createRoute(taskId: Int? = null) = if (taskId != null) "add_reminder?taskId=$taskId" else "add_reminder"
+    }
     object Favorites : Screen("favorites")
 }
 
@@ -164,7 +175,7 @@ data class BottomNavItem(
 
 private val bottomNavItems = listOf(
     BottomNavItem(Screen.Home, "Home", Icons.Default.Home),
-    BottomNavItem(Screen.AddReminder, "Add Reminder", Icons.Default.Add),
+    BottomNavItem(Screen.AddReminder, "Add", Icons.Default.Add),
     BottomNavItem(Screen.Favorites, "Favorites", Icons.Default.Favorite)
 )
 
@@ -189,7 +200,7 @@ fun MainApp() {
         }
     }
 
-    val tasks = remember { mutableStateListOf<Task>().apply { addAll(dummyTasks) } }
+    val tasks = remember { mutableStateListOf<Task>().apply { addAll(initialTasks) } }
 
     Scaffold(
         floatingActionButton = {
@@ -197,7 +208,7 @@ fun MainApp() {
             val currentRoute = backStackEntry?.destination?.route
             if (currentRoute == Screen.Home.route) {
                 FloatingActionButton(
-                    onClick = { navController.navigate(Screen.AddReminder.route) }
+                    onClick = { navController.navigate(Screen.AddReminder.createRoute()) }
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add Reminder")
                 }
@@ -213,27 +224,78 @@ fun MainApp() {
             composable(Screen.Home.route) {
                 HomeScreen(
                     tasks = tasks,
+                    onToggleComplete = { task ->
+                        val index = tasks.indexOf(task)
+                        if (index != -1) {
+                            tasks[index] = task.copy(isCompleted = !task.isCompleted)
+                        }
+                    },
+                    onToggleFavorite = { task ->
+                        val index = tasks.indexOf(task)
+                        if (index != -1) {
+                            tasks[index] = task.copy(isFavorite = !task.isFavorite)
+                        }
+                    },
                     onDeleteTask = { task -> tasks.remove(task) },
-                    onAddClick = { navController.navigate(Screen.AddReminder.route) }
+                    onEditTask = { task ->
+                        navController.navigate(Screen.AddReminder.createRoute(task.id))
+                    },
+                    onAddClick = { navController.navigate(Screen.AddReminder.createRoute()) }
                 )
             }
 
-            composable(Screen.AddReminder.route) {
+            composable(Screen.Favorites.route) {
+                FavoritesScreen(
+                    tasks = tasks,
+                    onToggleComplete = { task ->
+                        val index = tasks.indexOf(task)
+                        if (index != -1) {
+                            tasks[index] = task.copy(isCompleted = !task.isCompleted)
+                        }
+                    },
+                    onToggleFavorite = { task ->
+                        val index = tasks.indexOf(task)
+                        if (index != -1) {
+                            tasks[index] = task.copy(isFavorite = !task.isFavorite)
+                        }
+                    },
+                    onDeleteTask = { task -> tasks.remove(task) },
+                    onEditTask = { task ->
+                        navController.navigate(Screen.AddReminder.createRoute(task.id))
+                    }
+                )
+            }
+
+            composable(Screen.AddReminder.route) { backStackEntry ->
+                val taskIdParam = backStackEntry.arguments?.getString("taskId")?.toIntOrNull()
+                val existingTask = tasks.find { it.id == taskIdParam }
+
                 AddReminderScreen(
+                    existingTask = existingTask,
                     onSaveTask = { title, date, time ->
-                        val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
-                        tasks.add(0, Task(newId, title, date, time))
-                        showReminderNotification(
-                            context,
-                            "Reminder Set: $title",
-                            "Due on $date at $time"
-                        )
+                        if (existingTask != null) {
+                            val index = tasks.indexOf(existingTask)
+                            if (index != -1) {
+                                tasks[index] = existingTask.copy(title = title, date = date, time = time)
+                            }
+                            showReminderNotification(
+                                context,
+                                "Reminder Updated: $title",
+                                "Scheduled for $date at $time"
+                            )
+                        } else {
+                            val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
+                            tasks.add(0, Task(newId, title, date, time))
+                            showReminderNotification(
+                                context,
+                                "Reminder Set: $title",
+                                "Due on $date at $time"
+                            )
+                        }
                     },
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
-
-            composable(Screen.Favorites.route) { PlaceholderScreen("Favorites") }
         }
     }
 }
@@ -247,9 +309,9 @@ private fun AppBottomBar(navController: NavHostController) {
         bottomNavItems.forEach { item ->
             NavigationBarItem(
                 selected = currentDestination?.hierarchy
-                    ?.any { it.route == item.screen.route } == true,
+                    ?.any { it.route?.startsWith(item.screen.route.substringBefore("?")) == true } == true,
                 onClick = {
-                    navController.navigate(item.screen.route) {
+                    navController.navigate(item.screen.route.substringBefore("?")) {
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
                         }
@@ -264,54 +326,76 @@ private fun AppBottomBar(navController: NavHostController) {
     }
 }
 
-@Composable
-private fun PlaceholderScreen(name: String) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = name, style = MaterialTheme.typography.headlineSmall)
-        Text(text = "Coming soon", style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
 /* -------------------------------------------------------------------------
- * Home screen
+ * Home Screen with Search & Filter
  * ---------------------------------------------------------------------- */
 
 @Composable
 fun HomeScreen(
     tasks: List<Task>,
+    onToggleComplete: (Task) -> Unit,
+    onToggleFavorite: (Task) -> Unit,
     onDeleteTask: (Task) -> Unit,
+    onEditTask: (Task) -> Unit,
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("All") } // All, Pending, Completed
+
+    val filteredTasks = tasks.filter { task ->
+        val matchesSearch = task.title.contains(searchQuery, ignoreCase = true)
+        val matchesFilter = when (selectedFilter) {
+            "Pending" -> !task.isCompleted
+            "Completed" -> task.isCompleted
+            else -> true
+        }
+        matchesSearch && matchesFilter
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 24.dp)
     ) {
-        Row(
+        Text(
+            text = "TASK TRACKER",
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Homepage - Reminders",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+        )
+
+        // Search Bar
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = { Text("Search reminders") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            singleLine = true
+        )
+
+        // Filter Chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column {
-                Text(
-                    text = "TASK TRACKER",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Homepage - Reminders",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+            listOf("All", "Pending", "Completed").forEach { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = { Text(filter) }
                 )
             }
         }
 
-        if (tasks.isEmpty()) {
+        if (filteredTasks.isEmpty()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -320,7 +404,7 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "No reminders yet.",
+                    text = "No reminders found.",
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Button(
@@ -333,12 +417,15 @@ fun HomeScreen(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                contentPadding = PaddingValues(bottom = 16.dp, top = 8.dp)
             ) {
-                items(items = tasks, key = { it.id }) { task ->
+                items(items = filteredTasks, key = { it.id }) { task ->
                     TaskItem(
                         task = task,
-                        onDelete = onDeleteTask
+                        onToggleComplete = onToggleComplete,
+                        onToggleFavorite = onToggleFavorite,
+                        onDelete = onDeleteTask,
+                        onEdit = onEditTask
                     )
                 }
             }
@@ -346,23 +433,111 @@ fun HomeScreen(
     }
 }
 
+/* -------------------------------------------------------------------------
+ * Favorites Screen
+ * ---------------------------------------------------------------------- */
+
+@Composable
+fun FavoritesScreen(
+    tasks: List<Task>,
+    onToggleComplete: (Task) -> Unit,
+    onToggleFavorite: (Task) -> Unit,
+    onDeleteTask: (Task) -> Unit,
+    onEditTask: (Task) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val favoriteTasks = tasks.filter { it.isFavorite }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+    ) {
+        Text(
+            text = "FAVORITES",
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Starred Reminders",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+        )
+
+        if (favoriteTasks.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "No favorite reminders yet.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = "Tap the heart icon on any reminder to add it here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                items(items = favoriteTasks, key = { it.id }) { task ->
+                    TaskItem(
+                        task = task,
+                        onToggleComplete = onToggleComplete,
+                        onToggleFavorite = onToggleFavorite,
+                        onDelete = onDeleteTask,
+                        onEdit = onEditTask
+                    )
+                }
+            }
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------
+ * Task Item Component with Checkbox, Favorite, Edit, Delete
+ * ---------------------------------------------------------------------- */
+
 @Composable
 private fun TaskItem(
     task: Task,
+    onToggleComplete: (Task) -> Unit,
+    onToggleFavorite: (Task) -> Unit,
     onDelete: (Task) -> Unit,
+    onEdit: (Task) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Checkbox(
+                checked = task.isCompleted,
+                onCheckedChange = { onToggleComplete(task) }
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+                    .clickable { onEdit(task) }
+            ) {
                 Text(
                     text = task.title,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                    color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "Due: ${task.date} at ${task.time}",
@@ -370,6 +545,26 @@ private fun TaskItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            // Favorite (Star/Heart) Button
+            IconButton(onClick = { onToggleFavorite(task) }) {
+                Icon(
+                    imageVector = if (task.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = "Favorite",
+                    tint = if (task.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Edit Button
+            IconButton(onClick = { onEdit(task) }) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit reminder",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // Delete Button
             IconButton(onClick = { onDelete(task) }) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -382,7 +577,7 @@ private fun TaskItem(
 }
 
 /* -------------------------------------------------------------------------
- * Add Reminder Screen with Back & Cancel Navigation
+ * Add / Edit Reminder Screen with Dropdown Selectors & Typed Time
  * ---------------------------------------------------------------------- */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -430,25 +625,30 @@ fun DropdownSelector(
 
 @Composable
 fun AddReminderScreen(
+    existingTask: Task?,
     onSaveTask: (title: String, date: String, time: String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    var title by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(existingTask?.title ?: "") }
 
     // Date options
     val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
     val days = (1..31).map { String.format(Locale.getDefault(), "%02d", it) }
     val years = listOf("2026", "2027", "2028")
 
-    var selectedMonth by remember { mutableStateOf("Oct") }
-    var selectedDay by remember { mutableStateOf("25") }
-    var selectedYear by remember { mutableStateOf("2026") }
+    // Parse existing date if editing ("Oct 24, 2026")
+    val initialDateParts = existingTask?.date?.split(" ") ?: emptyList()
+    var selectedMonth by remember { mutableStateOf(initialDateParts.getOrNull(0) ?: "Oct") }
+    var selectedDay by remember { mutableStateOf(initialDateParts.getOrNull(1)?.replace(",", "") ?: "25") }
+    var selectedYear by remember { mutableStateOf(initialDateParts.getOrNull(2) ?: "2026") }
 
-    // Editable Time inputs with auto-correction / clamping
-    var hourInput by remember { mutableStateOf("12") }
-    var minuteInput by remember { mutableStateOf("00") }
+    // Parse existing time if editing ("05:00 PM")
+    val initialTimeParts = existingTask?.time?.split(" ") ?: emptyList()
+    val hmParts = initialTimeParts.getOrNull(0)?.split(":") ?: emptyList()
+    var hourInput by remember { mutableStateOf(hmParts.getOrNull(0) ?: "12") }
+    var minuteInput by remember { mutableStateOf(hmParts.getOrNull(1) ?: "00") }
     val amPms = listOf("AM", "PM")
-    var selectedAmPm by remember { mutableStateOf("PM") }
+    var selectedAmPm by remember { mutableStateOf(initialTimeParts.getOrNull(1) ?: "PM") }
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -471,7 +671,7 @@ fun AddReminderScreen(
                 )
             }
             Text(
-                text = "Add Reminder",
+                text = if (existingTask != null) "Edit Reminder" else "Add Reminder",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 8.dp)
@@ -616,7 +816,7 @@ fun AddReminderScreen(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Save Reminder")
+                Text(if (existingTask != null) "Update Reminder" else "Save Reminder")
             }
         }
     }
@@ -639,8 +839,11 @@ private fun MainAppPreview() {
 private fun HomeScreenPreview() {
     MaterialTheme {
         HomeScreen(
-            tasks = dummyTasks,
+            tasks = initialTasks,
+            onToggleComplete = {},
+            onToggleFavorite = {},
             onDeleteTask = {},
+            onEditTask = {},
             onAddClick = {}
         )
     }
