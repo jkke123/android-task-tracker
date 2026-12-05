@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "444004803887",
+    "project_id": "android-task-tracker",
+    "storage_bucket": "android-task-tracker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:444004803887:android:a173c399a74010ebff6dda",
+        "android_client_info": {
+          "package_name": "com.example.android_task_tracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbA-X0aNB55q_bjcIKuanHm25o6GSFd6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
