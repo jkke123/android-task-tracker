@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -40,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -221,7 +223,6 @@ fun MainApp() {
                     onSaveTask = { title, date, time ->
                         val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
                         tasks.add(0, Task(newId, title, date, time))
-                        // Trigger push notification when reminder is created / pings
                         showReminderNotification(
                             context,
                             "Reminder Set: $title",
@@ -381,7 +382,7 @@ private fun TaskItem(
 }
 
 /* -------------------------------------------------------------------------
- * Add Reminder Screen with Editable Time Input & Auto-Correction
+ * Add Reminder Screen with Back & Cancel Navigation
  * ---------------------------------------------------------------------- */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -458,11 +459,24 @@ fun AddReminderScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Add Reminder",
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary
-        )
+        // Top header row with Back Button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onNavigateBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back to Home"
+                )
+            }
+            Text(
+                text = "Add Reminder",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp)
+            )
+        }
 
         OutlinedTextField(
             value = title,
@@ -558,39 +572,52 @@ fun AddReminderScreen(
             )
         }
 
-        Button(
-            onClick = {
-                if (title.isBlank()) {
-                    errorMessage = "Please enter a reminder title"
-                    return@Button
-                }
-
-                // Sanitize and fix time if values go over the clock
-                val parsedHour = hourInput.toIntOrNull() ?: 12
-                val fixedHour = when {
-                    parsedHour < 1 -> 1
-                    parsedHour > 12 -> 12
-                    else -> parsedHour
-                }
-
-                val parsedMinute = minuteInput.toIntOrNull() ?: 0
-                val fixedMinute = when {
-                    parsedMinute < 0 -> 0
-                    parsedMinute > 59 -> 59
-                    else -> parsedMinute
-                }
-
-                val formattedDate = "$selectedMonth $selectedDay, $selectedYear"
-                val formattedTime = String.format(Locale.getDefault(), "%02d:%02d %s", fixedHour, fixedMinute, selectedAmPm)
-
-                onSaveTask(title.trim(), formattedDate, formattedTime)
-                onNavigateBack()
-            },
+        // Action Buttons: Cancel and Save Reminder
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Save Reminder")
+            OutlinedButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Cancel")
+            }
+
+            Button(
+                onClick = {
+                    if (title.isBlank()) {
+                        errorMessage = "Please enter a reminder title"
+                        return@Button
+                    }
+
+                    // Sanitize and fix time if values go over the clock
+                    val parsedHour = hourInput.toIntOrNull() ?: 12
+                    val fixedHour = when {
+                        parsedHour < 1 -> 1
+                        parsedHour > 12 -> 12
+                        else -> parsedHour
+                    }
+
+                    val parsedMinute = minuteInput.toIntOrNull() ?: 0
+                    val fixedMinute = when {
+                        parsedMinute < 0 -> 0
+                        parsedMinute > 59 -> 59
+                        else -> parsedMinute
+                    }
+
+                    val formattedDate = "$selectedMonth $selectedDay, $selectedYear"
+                    val formattedTime = String.format(Locale.getDefault(), "%02d:%02d %s", fixedHour, fixedMinute, selectedAmPm)
+
+                    onSaveTask(title.trim(), formattedDate, formattedTime)
+                    onNavigateBack()
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Save Reminder")
+            }
         }
     }
 }
@@ -601,7 +628,7 @@ fun AddReminderScreen(
 
 @Preview(showBackground = true, name = "Full app (home + bottom nav)")
 @Composable
-private fun MainAppProvider() {
+private fun MainAppPreview() {
     MaterialTheme {
         MainApp()
     }
