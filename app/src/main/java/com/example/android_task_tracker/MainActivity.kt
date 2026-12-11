@@ -81,6 +81,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import androidx.compose.runtime.DisposableEffect
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -354,21 +356,21 @@ fun showReminderNotification(context: Context, title: String, content: String) {
  * ---------------------------------------------------------------------- */
 
 data class Task(
-    val id: Int,
-    val title: String,
-    val date: String,
-    val time: String,
+    val id: String = "",
+    val title: String = "",
+    val date: String = "",
+    val time: String = "",
     val isCompleted: Boolean = false,
     val isFavorite: Boolean = false
 )
 
 private val initialTasks = listOf(
-    Task(1, "Submit project proposal", "Oct 24, 2026", "05:00 PM", false, true),
-    Task(2, "Renew car registration", "Oct 28, 2026", "10:30 AM", false, false),
-    Task(3, "Buy groceries", "Oct 22, 2026", "04:00 PM", true, true),
-    Task(4, "Schedule dentist appointment", "Nov 02, 2026", "09:00 AM", false, false),
-    Task(5, "Pay electricity bill", "Nov 05, 2026", "06:00 PM", false, true),
-    Task(6, "Finish reading chapter 7", "Nov 10, 2026", "08:00 PM", false, false)
+    Task("preview-1", "Submit project proposal", "Oct 24, 2026", "05:00 PM", false, true),
+    Task("preview-2", "Renew car registration", "Oct 28, 2026", "10:30 AM", false, false),
+    Task("preview-3", "Buy groceries", "Oct 22, 2026", "04:00 PM", true, true),
+    Task("preview-4", "Schedule dentist appointment", "Nov 02, 2026", "09:00 AM", false, false),
+    Task("preview-5", "Pay electricity bill", "Nov 05, 2026", "06:00 PM", false, true),
+    Task("preview-6", "Finish reading chapter 7", "Nov 10, 2026", "08:00 PM", false, false)
 )
 
 /* -------------------------------------------------------------------------
@@ -378,7 +380,12 @@ private val initialTasks = listOf(
 sealed class Screen(val route: String) {
     object Home : Screen("home")
     object AddReminder : Screen("add_reminder?taskId={taskId}") {
-        fun createRoute(taskId: Int? = null) = if (taskId != null) "add_reminder?taskId=$taskId" else "add_reminder"
+        fun createRoute(taskId: String? = null) =
+            if (taskId != null) {
+                "add_reminder?taskId=$taskId"
+            } else {
+                "add_reminder"
+            }
     }
     object Favorites : Screen("favorites")
 }
@@ -412,16 +419,22 @@ fun MainApp() {
             }
         )
     } else {
-        TaskApp(
-            onSignedOut = {
-                auth.signOut()
-                isSignedIn = false
-            }
-        )
+        val currentUser = auth.currentUser
+
+        if (currentUser != null) {
+            TaskApp(
+                userId = currentUser.uid,
+                onSignedOut = {
+                    auth.signOut()
+                    isSignedIn = false
+                }
+            )
+        }
     }
 }
 @Composable
 fun TaskApp(
+    userId: String,
     onSignedOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -443,7 +456,41 @@ fun TaskApp(
         }
     }
 
-    val tasks = remember { mutableStateListOf<Task>().apply { addAll(initialTasks) } }
+    val firestore = remember {
+        FirebaseFirestore.getInstance()
+    }
+
+    val tasks = remember {
+        mutableStateListOf<Task>()
+    }
+
+    DisposableEffect(userId) {
+        val taskCollection = firestore
+            .collection("users")
+            .document(userId)
+            .collection("tasks")
+
+        val listenerRegistration = taskCollection
+            .addSnapshotListener { snapshot, error ->
+
+                if (error != null) {
+                    return@addSnapshotListener
+                }
+
+                val loadedTasks = snapshot?.documents?.mapNotNull { document ->
+                    document.toObject(Task::class.java)?.copy(
+                        id = document.id
+                    )
+                } ?: emptyList()
+
+                tasks.clear()
+                tasks.addAll(loadedTasks)
+            }
+
+        onDispose {
+            listenerRegistration.remove()
+        }
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -469,18 +516,31 @@ fun TaskApp(
                     tasks = tasks,
                     onSignedOut = onSignedOut,
                     onToggleComplete = { task ->
-                        val index = tasks.indexOf(task)
-                        if (index != -1) {
-                            tasks[index] = task.copy(isCompleted = !task.isCompleted)
-                        }
+                        firestore
+                            .collection("users")
+                            .document(userId)
+                            .collection("tasks")
+                            .document(task.id)
+                            .update("isCompleted", !task.isCompleted)
                     },
+
                     onToggleFavorite = { task ->
-                        val index = tasks.indexOf(task)
-                        if (index != -1) {
-                            tasks[index] = task.copy(isFavorite = !task.isFavorite)
-                        }
+                        firestore
+                            .collection("users")
+                            .document(userId)
+                            .collection("tasks")
+                            .document(task.id)
+                            .update("isFavorite", !task.isFavorite)
                     },
-                    onDeleteTask = { task -> tasks.remove(task) },
+
+                    onDeleteTask = { task ->
+                        firestore
+                            .collection("users")
+                            .document(userId)
+                            .collection("tasks")
+                            .document(task.id)
+                            .delete()
+                    },
                     onEditTask = { task ->
                         navController.navigate(Screen.AddReminder.createRoute(task.id))
                     },
@@ -511,25 +571,46 @@ fun TaskApp(
             }
 
             composable(Screen.AddReminder.route) { backStackEntry ->
-                val taskIdParam = backStackEntry.arguments?.getString("taskId")?.toIntOrNull()
+                val taskIdParam = backStackEntry.arguments?.getString("taskId")
                 val existingTask = tasks.find { it.id == taskIdParam }
 
                 AddReminderScreen(
                     existingTask = existingTask,
                     onSaveTask = { title, date, time ->
+
+                        val taskCollection = firestore
+                            .collection("users")
+                            .document(userId)
+                            .collection("tasks")
+
                         if (existingTask != null) {
-                            val index = tasks.indexOf(existingTask)
-                            if (index != -1) {
-                                tasks[index] = existingTask.copy(title = title, date = date, time = time)
-                            }
+                            taskCollection
+                                .document(existingTask.id)
+                                .update(
+                                    mapOf(
+                                        "title" to title,
+                                        "date" to date,
+                                        "time" to time
+                                    )
+                                )
+
                             showReminderNotification(
                                 context,
                                 "Reminder Updated: $title",
                                 "Scheduled for $date at $time"
                             )
                         } else {
-                            val newId = (tasks.maxOfOrNull { it.id } ?: 0) + 1
-                            tasks.add(0, Task(newId, title, date, time))
+                            val newTask = hashMapOf(
+                                "title" to title,
+                                "date" to date,
+                                "time" to time,
+                                "isCompleted" to false,
+                                "isFavorite" to false
+                            )
+
+                            taskCollection
+                                .add(newTask)
+
                             showReminderNotification(
                                 context,
                                 "Reminder Set: $title",
