@@ -1,0 +1,20 @@
+# Android Studio
+.idea/
+*.iml
+
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Local SDK configuration
+local.properties
+
+# Generated files
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Firebase local configuration
+# Uncomment this if you do not want to commit it:
+app/google-services.json
